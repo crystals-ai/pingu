@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock, ShieldCheck, BadgeIndianRupee, Truck } from "lucide-react";
+import { ArrowRight, MapPin, GraduationCap, Clock, ShieldCheck, BadgeIndianRupee, Truck } from "lucide-react";
 import { api } from "@/lib/api";
 import { ItemCard } from "@/components/ItemCard";
 
@@ -32,7 +32,7 @@ export default function Home() {
             Cement, steel, electricals, plumbing, bathware and paints from trusted brands — ordered in minutes and delivered to your site the very next day.
           </p>
           <div className="flex gap-3 mt-8">
-            <a href="#categories" className="bg-ink text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:bg-black transition-colors" data-testid="hero-shop-button">
+            <a href="#categories" className="bg-ink text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:opacity-90 transition-colors" data-testid="hero-shop-button">
               Shop categories <ArrowRight className="w-4 h-4" />
             </a>
             <a href="#popular" className="border border-ink px-6 py-3 rounded-full font-semibold hover:bg-ink hover:text-white transition-colors" data-testid="hero-popular-button">Popular items</a>
@@ -81,6 +81,31 @@ export default function Home() {
         <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Popular items</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mt-10">
           {items.map((it) => <ItemCard key={it.id} item={it} />)}
+        </div>
+      </section>
+      <section id="about" className="max-w-7xl mx-auto px-5 md:px-8 mt-24 grid lg:grid-cols-12 gap-10 items-center" data-testid="about-section">
+        <div className="lg:col-span-5">
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark">About us</span>
+          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Built by IIT Kharagpur alumni.</h2>
+        </div>
+        <div className="lg:col-span-7 bg-white border border-line rounded-2xl p-8 flex gap-5">
+          <GraduationCap className="w-10 h-10 text-brand-dark shrink-0" />
+          <p className="text-muted text-base md:text-lg leading-relaxed">
+            Bearcat is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials as easy as ordering groceries. We work directly with authorised dealers so contractors, builders and homeowners get genuine brands at fair prices — delivered to site in just 1 day.
+          </p>
+        </div>
+      </section>
+
+      <section id="locations" className="max-w-7xl mx-auto px-5 md:px-8 mt-24" data-testid="locations-section">
+        <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Where we deliver</h2>
+        <p className="text-muted mt-2 text-base md:text-lg">Currently serving these areas in Kolkata — more coming soon.</p>
+        <div className="grid sm:grid-cols-3 gap-4 md:gap-6 mt-10">
+          {["Salt Lake", "New Town", "Chinar Park"].map((l) => (
+            <div key={l} className="bg-brand/20 border border-[#F2D27A] rounded-xl p-6 flex items-center gap-4 hover:-translate-y-1 transition-transform" data-testid={`location-${l.toLowerCase().replace(" ", "-")}`}>
+              <span className="w-11 h-11 rounded-full bg-ink grid place-items-center"><MapPin className="w-5 h-5 text-brand" /></span>
+              <div><p className="font-display font-bold text-xl">{l}</p><p className="text-sm text-muted">Kolkata · 1-day delivery</p></div>
+            </div>
+          ))}
         </div>
       </section>
     </main>

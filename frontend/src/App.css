@@ -3,11 +3,11 @@
 .font-display { font-family: "Bricolage Grotesque", sans-serif; }
 .font-body { font-family: "Figtree", sans-serif; }
 
-.bg-paper { background-color: #F7F5F0; }
-.bg-paper\/85 { background-color: rgba(247, 245, 240, 0.85); }
-.bg-ink { background-color: #141414; }
-.text-ink { color: #141414; }
-.border-ink { border-color: #141414; }
+.bg-paper { background-color: #FFFBF2; }
+.bg-paper\/85 { background-color: rgba(255, 251, 242, 0.9); }
+.bg-ink { background-color: #4A2C17; }
+.text-ink { color: #4A2C17; }
+.border-ink { border-color: #4A2C17; }
 .bg-brand { background-color: #FFC21A; }
 .bg-brand\/20 { background-color: rgba(255, 194, 26, 0.25); }
 .border-brand { border-color: #FFC21A; }
@@ -16,14 +16,15 @@
 .hover\:bg-brand-dark:hover { background-color: #F2A900; }
 .text-brand-dark { color: #E09A00; }
 .hover\:text-brand-dark:hover { color: #E09A00; }
-.hover\:text-ink:hover { color: #141414; }
-.hover\:bg-ink:hover { background-color: #141414; }
-.hover\:border-ink:hover { border-color: #141414; }
+.hover\:text-ink:hover { color: #4A2C17; }
+.hover\:bg-ink:hover { background-color: #4A2C17; }
+.hover\:bg-black:hover { background-color: #33200F !important; }
+.hover\:border-ink:hover { border-color: #4A2C17; }
 .text-muted { color: #6B675F; }
 .border-line { border-color: #E4E0D6; }
 .bg-line { background-color: #E4E0D6; }
 
-::selection { background: #FFC21A; color: #141414; }
+::selection { background: #FFC21A; color: #4A2C17; }
 
 .fade-up { animation: fadeUp 0.6s ease-out both; }
 @keyframes fadeUp {

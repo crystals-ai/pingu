@@ -9,12 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const ADDRESSES = [
-  "12, MG Road, Ashok Nagar, Bengaluru 560001",
-  "45, 5th Cross, Indiranagar, Bengaluru 560038",
-  "Plot 7, Sector 2, HSR Layout, Bengaluru 560102",
-  "221, Whitefield Main Road, Bengaluru 560066",
-  "Site 19, Electronic City Phase 1, Bengaluru 560100",
-  "88, Jayanagar 4th Block, Bengaluru 560011",
+  "DD-12, Sector 1, Salt Lake, Kolkata 700064",
+  "BF-148, Sector 1, Salt Lake, Kolkata 700064",
+  "Action Area 1, New Town, Kolkata 700156",
+  "Street 302, Action Area 2, New Town, Kolkata 700157",
+  "Chinar Park, Rajarhat Main Road, Kolkata 700136",
+  "Near City Centre 2, Chinar Park, Kolkata 700157",
 ];
 
 const waLink = (num, o) => {
