@@ -1,94 +1,242 @@
-import asyncio
-from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
+from fastapi import FastAPI, APIRouter, Header, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
 import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
 import uuid
+from pathlib import Path
+from pydantic import BaseModel, Field
+from typing import List, Optional
 from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
+ADMIN_PASSCODE = os.environ['ADMIN_PASSCODE']
+WHATSAPP_NUMBER = os.environ['WHATSAPP_NUMBER']
 
-# One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
-INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [
-        IndexModel([("id", ASCENDING)], name="id", unique=True),
-        IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
-    ],
-}
-
-
-async def ensure_indexes() -> None:
-    for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
-            try:
-                await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
-                logging.getLogger(__name__).error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
-
-# Create the main app without a prefix
 app = FastAPI()
+api = APIRouter(prefix="/api")
+NO_ID = {"_id": 0}
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+
+def new_id():
+    return str(uuid.uuid4())
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class Attribute(BaseModel):
+    name: str
+    options: List[str]
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
+class CategoryIn(BaseModel):
+    name: str
+    image: str = ""
+    description: str = ""
+
+
+class Category(CategoryIn):
+    id: str = Field(default_factory=new_id)
+
+
+class ItemIn(BaseModel):
+    category_id: str
+    name: str
+    brand: str = ""
+    unit: str = "piece"
+    description: str = ""
+    images: List[str] = []
+    price: float
+    discount_price: Optional[float] = None
+    attributes: List[Attribute] = []
+    featured: bool = False
+
+
+class Item(ItemIn):
+    id: str = Field(default_factory=new_id)
+
+
+class OrderLine(BaseModel):
+    item_id: str
+    name: str
+    price: float
+    quantity: int
+    options: dict = {}
+
+
+class OrderIn(BaseModel):
+    name: str = ""
+    phone: str = Field(min_length=6)
+    email: str = ""
+    address: str = Field(min_length=3)
+    items: List[OrderLine] = Field(min_length=1)
+
+
+class Order(OrderIn):
+    id: str = Field(default_factory=new_id)
+    total: float = 0
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+def require_admin(passcode: Optional[str]):
+    if passcode != ADMIN_PASSCODE:
+        raise HTTPException(status_code=401, detail="Invalid admin passcode")
+
+
+@api.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Bearcat API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api.get("/categories", response_model=List[Category])
+async def list_categories():
+    return await db.categories.find({}, NO_ID).to_list(500)
 
-# Include the router in the main app
-app.include_router(api_router)
 
+@api.get("/categories/{cid}", response_model=Category)
+async def get_category(cid: str):
+    doc = await db.categories.find_one({"id": cid}, NO_ID)
+    if not doc:
+        raise HTTPException(404, "Category not found")
+    return doc
+
+
+@api.get("/items", response_model=List[Item])
+async def list_items(category_id: Optional[str] = None, featured: Optional[bool] = None):
+    q = {}
+    if category_id:
+        q["category_id"] = category_id
+    if featured is not None:
+        q["featured"] = featured
+    return await db.items.find(q, NO_ID).to_list(1000)
+
+
+@api.get("/items/{iid}", response_model=Item)
+async def get_item(iid: str):
+    doc = await db.items.find_one({"id": iid}, NO_ID)
+    if not doc:
+        raise HTTPException(404, "Item not found")
+    return doc
+
+
+@api.post("/orders")
+async def create_order(body: OrderIn):
+    order = Order(**body.model_dump(), total=sum(l.price * l.quantity for l in body.items))
+    await db.orders.insert_one(order.model_dump())
+    return {"order": order.model_dump(), "whatsapp_number": WHATSAPP_NUMBER}
+
+
+@api.post("/admin/login")
+async def admin_login(x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    return {"ok": True}
+
+
+@api.post("/admin/categories", response_model=Category)
+async def create_category(body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    cat = Category(**body.model_dump())
+    await db.categories.insert_one(cat.model_dump())
+    return cat
+
+
+@api.put("/admin/categories/{cid}", response_model=Category)
+async def update_category(cid: str, body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    await db.categories.update_one({"id": cid}, {"$set": body.model_dump()})
+    return Category(id=cid, **body.model_dump())
+
+
+@api.delete("/admin/categories/{cid}")
+async def delete_category(cid: str, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    await db.categories.delete_one({"id": cid})
+    await db.items.delete_many({"category_id": cid})
+    return {"ok": True}
+
+
+@api.post("/admin/items", response_model=Item)
+async def create_item(body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    item = Item(**body.model_dump())
+    await db.items.insert_one(item.model_dump())
+    return item
+
+
+@api.put("/admin/items/{iid}", response_model=Item)
+async def update_item(iid: str, body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    await db.items.update_one({"id": iid}, {"$set": body.model_dump()})
+    return Item(id=iid, **body.model_dump())
+
+
+@api.delete("/admin/items/{iid}")
+async def delete_item(iid: str, x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    await db.items.delete_one({"id": iid})
+    return {"ok": True}
+
+
+@api.get("/admin/orders", response_model=List[Order])
+async def list_orders(x_admin_passcode: Optional[str] = Header(None)):
+    require_admin(x_admin_passcode)
+    return await db.orders.find({}, NO_ID).sort("created_at", -1).to_list(500)
+
+
+U = "https://images.unsplash.com/"
+Q = "?crop=entropy&cs=srgb&fm=jpg&q=80&w=900"
+SEED = [
+    ("Cement", U + "photo-1575493438282-4e0fb32d1bdd" + Q, "OPC & PPC cement from top brands", [
+        ("UltraTech OPC 53 Grade Cement", "UltraTech", "bag (50kg)", 450, 415, [("Grade", ["53", "43"])], True),
+        ("ACC PPC Cement", "ACC", "bag (50kg)", 420, None, [("Type", ["PPC", "Concrete+"])], False),
+        ("Dalmia DSP Cement", "Dalmia", "bag (50kg)", 440, 405, [("Grade", ["53"])], False),
+    ]),
+    ("Steel", U + "photo-1761479867761-7a8b11f54449" + Q, "TMT bars and binding wire", [
+        ("JSW Neosteel TMT Bar", "JSW", "rod", 780, 720, [("Diameter", ["8mm", "10mm", "12mm", "16mm"]), ("Grade", ["Fe 500D", "Fe 550D"]), ("Length", ["12m"])], True),
+        ("Tata Tiscon TMT Bar", "Tata", "rod", 820, None, [("Diameter", ["8mm", "12mm"]), ("Grade", ["Fe 500D"])], False),
+    ]),
+    ("Electrical", U + "photo-1518181835702-6eef8b4b2113" + Q, "Wires, switches & fittings", [
+        ("Havells Lifeline FR Wire", "Havells", "coil (90m)", 1850, 1599, [("Colour", ["Red", "Black", "Blue", "Green", "Yellow"]), ("Size", ["1 sq mm", "1.5 sq mm", "2.5 sq mm"]), ("Length", ["90m", "180m"])], True),
+        ("Polycab Optima Wire", "Polycab", "coil (90m)", 1650, None, [("Colour", ["Red", "Black"]), ("Size", ["1.5 sq mm", "4 sq mm"])], False),
+        ("Anchor Roma Switch 6A", "Anchor", "piece", 65, 52, [("Colour", ["White", "Black"])], False),
+    ]),
+    ("Bathware", U + "photo-1542855368-ca6ea825bca2" + Q, "Taps, showers & sanitaryware", [
+        ("Jaquar Pillar Cock", "Jaquar", "piece", 2400, 1950, [("Finish", ["Chrome", "Matt Black"])], True),
+        ("Hindware Wall Mixer", "Hindware", "piece", 3200, None, [("Finish", ["Chrome"])], False),
+    ]),
+    ("Plumbing", U + "photo-1646009445351-b8192e095f3a" + Q, "CPVC, UPVC & PVC pipes", [
+        ("Astral CPVC Pipe SDR 11", "Astral", "pipe (3m)", 380, 340, [("Diameter", ["1/2 inch", "3/4 inch", "1 inch"]), ("Length", ["3m"])], True),
+        ("Supreme PVC Pipe", "Supreme", "pipe (6m)", 520, None, [("Diameter", ["1 inch", "2 inch", "4 inch"]), ("Pressure", ["4kg", "6kg"])], False),
+    ]),
+    ("Paints", U + "photo-1525909002-1b05e0c869d8" + Q, "Interior & exterior paints", [
+        ("Asian Paints Tractor Emulsion", "Asian Paints", "bucket (20L)", 3800, 3450, [("Colour", ["White", "Ivory", "Sky Blue"]), ("Size", ["10L", "20L"])], True),
+        ("Berger Walmasta", "Berger", "bucket (20L)", 3100, None, [("Colour", ["White", "Off White"])], False),
+    ]),
+]
+
+
+@app.on_event("startup")
+async def seed():
+    await db.categories.create_index("id", unique=True)
+    await db.items.create_index("id", unique=True)
+    await db.items.create_index("category_id")
+    await db.orders.create_index("created_at")
+    if await db.categories.count_documents({}) > 0:
+        return
+    for name, img, desc, items in SEED:
+        cat = Category(name=name, image=img, description=desc)
+        await db.categories.insert_one(cat.model_dump())
+        for n, brand, unit, price, disc, attrs, feat in items:
+            item = Item(category_id=cat.id, name=n, brand=brand, unit=unit, price=price, discount_price=disc,
+                        images=[img], description=f"Genuine {brand} {n.lower()}, delivered to your site within 1 day.",
+                        attributes=[Attribute(name=a, options=o) for a, o in attrs], featured=feat)
+            await db.items.insert_one(item.model_dump())
+
+
+app.include_router(api)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -96,21 +244,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+logging.basicConfig(level=logging.INFO)
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
-@app.on_event("startup")
-async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    app.state.index_task.cancel()  # stop a build still running before its client closes
-    with suppress(asyncio.CancelledError):
-        await app.state.index_task
     client.close()

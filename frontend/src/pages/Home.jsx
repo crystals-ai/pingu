@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Clock, ShieldCheck, BadgeIndianRupee, Truck } from "lucide-react";
+import { api } from "@/lib/api";
+import { ItemCard } from "@/components/ItemCard";
+
+const HERO = "https://images.unsplash.com/photo-1504307651254-35680f356dfd?crop=entropy&cs=srgb&fm=jpg&q=80&w=1400";
+const PERKS = [
+  [Clock, "1-day delivery", "Order today, materials on site tomorrow."],
+  [ShieldCheck, "Genuine brands", "Sourced directly from authorised dealers."],
+  [BadgeIndianRupee, "Best prices", "Transparent pricing, no haggling needed."],
+  [Truck, "Doorstep unloading", "We deliver and unload at your site."],
+];
+
+export default function Home() {
+  const [cats, setCats] = useState([]);
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    api.get("/categories").then((r) => setCats(r.data));
+    api.get("/items", { params: { featured: true } }).then((r) => setItems(r.data));
+  }, []);
+
+  return (
+    <main>
+      <section className="max-w-7xl mx-auto px-5 md:px-8 pt-12 md:pt-20 grid lg:grid-cols-12 gap-10 items-center">
+        <div className="lg:col-span-6 fade-up">
+          <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] bg-brand/20 text-ink px-3 py-1 rounded-full">Construction supplies, simplified</span>
+          <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.02] mt-6 tracking-tight" data-testid="hero-heading">
+            Building materials,<br />delivered in <span className="bg-brand px-2">1 day.</span>
+          </h1>
+          <p className="text-base md:text-lg text-muted mt-6 max-w-lg">
+            Cement, steel, electricals, plumbing, bathware and paints from trusted brands — ordered in minutes and delivered to your site the very next day.
+          </p>
+          <div className="flex gap-3 mt-8">
+            <a href="#categories" className="bg-ink text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:bg-black transition-colors" data-testid="hero-shop-button">
+              Shop categories <ArrowRight className="w-4 h-4" />
+            </a>
+            <a href="#popular" className="border border-ink px-6 py-3 rounded-full font-semibold hover:bg-ink hover:text-white transition-colors" data-testid="hero-popular-button">Popular items</a>
+          </div>
+        </div>
+        <div className="lg:col-span-6 relative fade-up" style={{ animationDelay: "120ms" }}>
+          <img src={HERO} alt="Construction site" className="w-full aspect-[5/4] object-cover rounded-2xl" />
+          <div className="absolute -bottom-6 left-6 bg-white border border-line rounded-xl px-5 py-4 shadow-xl">
+            <p className="font-display font-extrabold text-3xl">24h</p>
+            <p className="text-xs text-muted">average delivery time</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" className="max-w-7xl mx-auto px-5 md:px-8 mt-24 grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line rounded-xl overflow-hidden">
+        {PERKS.map(([Icon, t, d]) => (
+          <div key={t} className="bg-paper p-6">
+            <Icon className="w-6 h-6 text-brand-dark" />
+            <p className="font-semibold mt-4">{t}</p>
+            <p className="text-sm text-muted mt-1">{d}</p>
+          </div>
+        ))}
+      </section>
+
+      <section id="categories" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">
+        <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Shop by category</h2>
+        <p className="text-muted mt-2 text-base md:text-lg">Everything your site needs, in one place.</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mt-10">
+          {cats.map((c, i) => (
+            <Link key={c.id} to={`/category/${c.id}`} className="group relative aspect-[4/3] rounded-xl overflow-hidden fade-up" style={{ animationDelay: `${i * 60}ms` }} data-testid={`category-card-${c.name.toLowerCase()}`}>
+              <img src={c.image} alt={c.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute bottom-0 p-5 text-white">
+                <p className="font-display font-bold text-xl md:text-2xl">{c.name}</p>
+                <p className="text-xs md:text-sm text-white/80 mt-1 hidden sm:block">{c.description}</p>
+              </div>
+              <ArrowRight className="absolute top-4 right-4 w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section id="popular" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">
+        <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Popular items</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mt-10">
+          {items.map((it) => <ItemCard key={it.id} item={it} />)}
+        </div>
+      </section>
+    </main>
+  );
+}
