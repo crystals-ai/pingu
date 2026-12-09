@@ -47,14 +47,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="how" className="max-w-7xl mx-auto px-5 md:px-8 mt-24 grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line rounded-xl overflow-hidden">
-        {PERKS.map(([Icon, t, d]) => (
-          <div key={t} className="bg-paper p-6">
-            <Icon className="w-6 h-6 text-brand-dark" />
-            <p className="font-semibold mt-4">{t}</p>
-            <p className="text-sm text-muted mt-1">{d}</p>
-          </div>
-        ))}
+      <section id="how" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line rounded-xl overflow-hidden">
+          {PERKS.map(([Icon, t, d]) => (
+            <div key={t} className="bg-paper p-6">
+              <Icon className="w-6 h-6 text-brand-dark" />
+              <p className="font-semibold mt-4">{t}</p>
+              <p className="text-sm text-muted mt-1">{d}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section id="categories" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">

@@ -63,7 +63,7 @@ class OrderLine(BaseModel):
     item_id: str
     name: str
     price: float
-    quantity: int
+    quantity: int = Field(ge=1)
     options: dict = {}
 
 
@@ -124,6 +124,12 @@ async def get_item(iid: str):
 
 @api.post("/orders")
 async def create_order(body: OrderIn):
+    for line in body.items:
+        doc = await db.items.find_one({"id": line.item_id}, NO_ID)
+        if not doc:
+            raise HTTPException(400, f"Item {line.item_id} not found")
+        line.name = doc["name"]
+        line.price = doc["discount_price"] if doc.get("discount_price") is not None else doc["price"]
     order = Order(**body.model_dump(), total=sum(l.price * l.quantity for l in body.items))
     await db.orders.insert_one(order.model_dump())
     return {"order": order.model_dump(), "whatsapp_number": WHATSAPP_NUMBER}
