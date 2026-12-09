@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { CheckCircle2, MessageCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { CheckCircle2 } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { api, inr } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
@@ -17,17 +18,13 @@ const ADDRESSES = [
   "Near City Centre 2, Chinar Park, Kolkata 700157",
 ];
 
-const waLink = (num, o) => {
-  const lines = o.items.map((l) => `• ${l.name} ${Object.values(l.options).join("/")} x${l.quantity} = ${inr(l.price * l.quantity)}`).join("\n");
-  const text = `New Bearcat order #${o.id.slice(0, 8)}\nName: ${o.name || "-"}\nPhone: ${o.phone}\nEmail: ${o.email || "-"}\nAddress: ${o.address}\n\n${lines}\n\nTotal: ${inr(o.total)}`;
-  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
-};
 
 export default function Checkout() {
   const { lines, total, clear } = useCart();
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "" });
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
+  const nav = useNavigate();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const submit = async (e) => {
@@ -37,26 +34,12 @@ export default function Checkout() {
     try {
       const items = lines.map(({ item_id, name, price, quantity, options }) => ({ item_id, name, price, quantity, options }));
       const { data } = await api.post("/orders", { ...form, items });
-      const link = waLink(data.whatsapp_number, data.order);
-      setDone({ order: data.order, link });
+      setDone(data.order);
       clear();
-      window.open(link, "_blank");
     } catch {
       toast.error("Could not place order. Please try again.");
     } finally { setBusy(false); }
   };
-
-  if (done) return (
-    <main className="max-w-xl mx-auto px-5 pt-20 text-center fade-up" data-testid="order-success">
-      <CheckCircle2 className="w-16 h-16 mx-auto text-green-600" />
-      <h1 className="font-display font-extrabold text-4xl mt-6">Order booked!</h1>
-      <p className="text-muted mt-3">Order #{done.order.id.slice(0, 8)} for {inr(done.order.total)}. We'll call you on {done.order.phone} to confirm delivery.</p>
-      <a href={done.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-8 bg-green-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-green-700 transition-colors" data-testid="whatsapp-send-button">
-        <MessageCircle className="w-4 h-4" /> Send order on WhatsApp
-      </a>
-      <div className="mt-6"><Link to="/" className="underline text-sm" data-testid="back-home-link">Continue shopping</Link></div>
-    </main>
-  );
 
   return (
     <main className="max-w-6xl mx-auto px-5 md:px-8 pt-10 grid lg:grid-cols-5 gap-10">
@@ -89,6 +72,16 @@ export default function Checkout() {
         ))}
         <div className="flex justify-between font-bold border-t border-line mt-5 pt-4"><span>Total</span><span data-testid="summary-total">{inr(total)}</span></div>
       </aside>
+      <Dialog open={!!done} onOpenChange={(o) => { if (!o) nav("/"); }}>
+        <DialogContent className="text-center bg-paper" data-testid="order-success">
+          <CheckCircle2 className="w-16 h-16 mx-auto text-green-600" />
+          <DialogTitle className="font-display font-extrabold text-3xl text-center">Order placed successfully!</DialogTitle>
+          <DialogDescription className="text-center">
+            {done && `Order #${done.id.slice(0, 8)} for ${inr(done.total)}. We'll call you on ${done.phone} to confirm delivery.`}
+          </DialogDescription>
+          <button onClick={() => nav("/")} className="mt-2 bg-brand text-ink font-semibold py-3 rounded-full hover:bg-brand-dark transition-colors" data-testid="order-success-continue">Continue shopping</button>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

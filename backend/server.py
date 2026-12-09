@@ -3,6 +3,9 @@ from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import asyncio
+import httpx
+from html import escape
 import logging
 import uuid
 from pathlib import Path
@@ -17,6 +20,11 @@ client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 ADMIN_PASSCODE = os.environ['ADMIN_PASSCODE']
 WHATSAPP_NUMBER = os.environ['WHATSAPP_NUMBER']
+EMAIL_BASE_URL = "https://integrations.emergentagent.com"
+EMAIL_KEY = os.environ['EMERGENT_EMAIL_KEY']
+EMAIL_FROM_NAME = os.environ['EMAIL_FROM_NAME']
+OWNER_EMAIL = os.environ['OWNER_EMAIL']
+logger = logging.getLogger("bearcat")
 
 app = FastAPI()
 api = APIRouter(prefix="/api")
@@ -86,6 +94,36 @@ def require_admin(passcode: Optional[str]):
         raise HTTPException(status_code=401, detail="Invalid admin passcode")
 
 
+def _assert_safe_email(subject: str, html: str) -> None:
+    low = f"{subject}\n{html}".lower()
+    if any(t in low for t in ("<form", "<input", "<textarea", "<select", "href=", "src=")):
+        raise ValueError("Unsafe email content")
+
+
+async def notify_owner(order: "Order"):
+    rows = "".join(
+        f"<tr><td style='padding:4px 8px'>{escape(l.name)} ({escape(', '.join(map(str, l.options.values())))})</td>"
+        f"<td style='padding:4px 8px'>x{l.quantity}</td><td style='padding:4px 8px'>Rs {l.price * l.quantity:,.0f}</td></tr>"
+        for l in order.items)
+    subject = f"New {EMAIL_FROM_NAME} order #{order.id[:8]} - Rs {order.total:,.0f}"
+    html = (f"<table role='presentation' width='100%'><tr><td style='padding:24px;font-family:Arial,sans-serif'>"
+            f"<h2 style='margin:0 0 12px'>New order #{escape(order.id[:8])}</h2>"
+            f"<p><b>Name:</b> {escape(order.name or '-')}<br><b>Phone:</b> {escape(order.phone)}<br>"
+            f"<b>Email:</b> {escape(order.email or '-')}<br><b>Address:</b> {escape(order.address)}</p>"
+            f"<table style='border-collapse:collapse'>{rows}</table>"
+            f"<p><b>Total: Rs {order.total:,.0f}</b></p>"
+            f"<p style='font-size:12px;color:#888'>Sent by {escape(EMAIL_FROM_NAME)} order system.</p></td></tr></table>")
+    _assert_safe_email(subject, html)
+    try:
+        async with httpx.AsyncClient(timeout=30) as c:
+            r = await c.post(f"{EMAIL_BASE_URL}/api/v1/email/send", headers={"X-Email-Key": EMAIL_KEY},
+                             json={"to": [OWNER_EMAIL], "subject": subject, "html": html, "from_name": EMAIL_FROM_NAME})
+        r.raise_for_status()
+        logger.info(f"Order email sent: {r.json().get('id')}")
+    except Exception as e:
+        logger.error(f"Order email failed: {e}")
+
+
 @api.get("/")
 async def root():
     return {"message": "Bearcat API"}
@@ -132,7 +170,8 @@ async def create_order(body: OrderIn):
         line.price = doc["discount_price"] if doc.get("discount_price") is not None else doc["price"]
     order = Order(**body.model_dump(), total=sum(l.price * l.quantity for l in body.items))
     await db.orders.insert_one(order.model_dump())
-    return {"order": order.model_dump(), "whatsapp_number": WHATSAPP_NUMBER}
+    asyncio.create_task(notify_owner(order))
+    return {"order": order.model_dump()}
 
 
 @api.post("/admin/login")
