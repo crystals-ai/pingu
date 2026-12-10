@@ -1,11 +1,11 @@
-# Bearcat API regression: public catalog, orders, admin auth + CRUD
+# Pikuu API regression: public catalog, orders, admin auth + CRUD
 import os
 import pytest
 import requests
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 API = f"{BASE_URL}/api"
-PASS = "bearcat2026"
+PASS = "pikuu2026"
 H = {"X-Admin-Passcode": PASS}
 
 

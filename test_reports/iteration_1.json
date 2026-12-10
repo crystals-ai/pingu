@@ -1,5 +1,5 @@
 {
-  "summary": "One-pass E2E of BEARCAT. Backend 15/15 pytest pass (catalog, filters, 404s, order validation/creation, admin 401 on all 8 admin endpoints without/with wrong passcode, category+item CRUD with cascade delete). Frontend: landing (hero, 6 category cards, featured items with discount badges + line-through original price), add-to-cart from landing, category page, item page option selection + qty + add to cart, cart sheet options/total, checkout validation (blocked w/o phone, w/o address with toast), order success + wa.me/919674077720 link + popup, cart cleared; admin wrong/right passcode, add category, add item with price/discount/'Colour: Red, Black', item shows on its category page with options, orders tab lists placed order, category delete. All requested flows PASS.",
+  "summary": "One-pass E2E of PIKUU. Backend 15/15 pytest pass (catalog, filters, 404s, order validation/creation, admin 401 on all 8 admin endpoints without/with wrong passcode, category+item CRUD with cascade delete). Frontend: landing (hero, 6 category cards, featured items with discount badges + line-through original price), add-to-cart from landing, category page, item page option selection + qty + add to cart, cart sheet options/total, checkout validation (blocked w/o phone, w/o address with toast), order success + wa.me/919674077720 link + popup, cart cleared; admin wrong/right passcode, add category, add item with price/discount/'Colour: Red, Black', item shows on its category page with options, orders tab lists placed order, category delete. All requested flows PASS.",
   "backend_issues": {
     "critical": [],
     "minor": [
@@ -17,7 +17,7 @@
     ],
     "design_issues": []
   },
-  "test_report_links": ["/app/backend/tests/test_bearcat_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "test_report_links": ["/app/backend/tests/test_pikuu_api.py", "/app/test_reports/pytest/pytest_results.xml"],
   "action_items": [
     "Optional hardening: compute order line prices server-side from DB and validate quantity >= 1",
     "Return 404 from admin PUT endpoints when id not found",
@@ -28,10 +28,10 @@
     "server.py uses deprecated @app.on_event (works; lifespan preferred)",
     "Admin passcode kept in sessionStorage and sent as header - acceptable for MVP"
   ],
-  "updated_files": ["/app/backend/tests/test_bearcat_api.py"],
+  "updated_files": ["/app/backend/tests/test_pikuu_api.py"],
   "success_rate": {"backend": "100%", "frontend": "100%"},
   "seed_data_creation": "Created 2 test orders (TEST_Buyer 9000000001, TEST_UI Buyer 9000000002) that cannot be deleted (no endpoint) - they remain in orders collection. TEST_ categories/items were deleted.",
   "retest_needed": false,
   "should_main_agent_self_test": true,
-  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_bearcat_api.py. Admin passcode bearcat2026 via X-Admin-Passcode header. Note data-testid prefix 'item-card-' also matches 'item-card-link' (counts double)."
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_pikuu_api.py. Admin passcode pikuu2026 via X-Admin-Passcode header. Note data-testid prefix 'item-card-' also matches 'item-card-link' (counts double)."
 }

@@ -8,7 +8,7 @@ import { ItemAdmin } from "@/pages/admin/ItemAdmin";
 import { OrdersAdmin } from "@/pages/admin/OrdersAdmin";
 
 export default function Admin() {
-  const [pass, setPass] = useState(sessionStorage.getItem("bearcat_admin") || "");
+  const [pass, setPass] = useState(sessionStorage.getItem("pikuu_admin") || "");
   const [ok, setOk] = useState(false);
   const [cats, setCats] = useState([]);
   const client = adminApi(pass);
@@ -18,7 +18,7 @@ export default function Admin() {
     e?.preventDefault();
     try {
       await adminApi(pass).post("/admin/login");
-      sessionStorage.setItem("bearcat_admin", pass);
+      sessionStorage.setItem("pikuu_admin", pass);
       setOk(true);
       loadCats();
     } catch { toast.error("Wrong passcode"); }

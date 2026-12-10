@@ -6,7 +6,7 @@ import { ItemCard } from "@/components/ItemCard";
 
 const HERO = "https://images.unsplash.com/photo-1504307651254-35680f356dfd?crop=entropy&cs=srgb&fm=jpg&q=80&w=1400";
 const PERKS = [
-  [Clock, "1-day delivery", "Order today, materials on site tomorrow."],
+  [Clock, "1-day delivery", "Order today, materials on site by tomorrow."],
   [ShieldCheck, "Genuine brands", "Sourced directly from authorised dealers."],
   [BadgeIndianRupee, "Best prices", "Transparent pricing, no haggling needed."],
   [Truck, "Doorstep unloading", "We deliver and unload at your site."],
@@ -26,10 +26,10 @@ export default function Home() {
         <div className="lg:col-span-6 fade-up">
           <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] bg-brand/20 text-ink px-3 py-1 rounded-full">Construction supplies, simplified</span>
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.02] mt-6 tracking-tight" data-testid="hero-heading">
-            Building materials,<br />delivered in <span className="bg-brand px-2">1 day.</span>
+            Building materials,<br />delivered within <span className="bg-brand px-2">1 day.</span>
           </h1>
           <p className="text-base md:text-lg text-muted mt-6 max-w-lg">
-            Cement, steel, electricals, plumbing, bathware and paints from trusted brands — ordered in minutes and delivered to your site the very next day.
+            Cement, steel, electricals, plumbing, bathware and paints from trusted brands — ordered in minutes and delivered to you within a day.
           </p>
           <div className="flex gap-3 mt-8">
             <a href="#categories" className="bg-ink text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:opacity-90 transition-colors" data-testid="hero-shop-button">
@@ -91,7 +91,7 @@ export default function Home() {
         <div className="lg:col-span-7 bg-white border border-line rounded-2xl p-8 flex gap-5">
           <GraduationCap className="w-10 h-10 text-brand-dark shrink-0" />
           <p className="text-muted text-base md:text-lg leading-relaxed">
-            Bearcat is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials as easy as ordering groceries. We work directly with authorised dealers so contractors, builders and homeowners get genuine brands at fair prices — delivered to site in just 1 day.
+            Pikuu is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials as easy as ordering groceries. We work directly with authorised dealers so contractors, builders and homeowners get genuine brands at fair prices — delivered to you within just a day.
           </p>
         </div>
       </section>

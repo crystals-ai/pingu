@@ -6,10 +6,10 @@ const CartCtx = createContext(null);
 export const useCart = () => useContext(CartCtx);
 
 export const CartProvider = ({ children }) => {
-  const [lines, setLines] = useState(() => JSON.parse(localStorage.getItem("bearcat_cart") || "[]"));
+  const [lines, setLines] = useState(() => JSON.parse(localStorage.getItem("pikuu_cart") || "[]"));
   const [open, setOpen] = useState(false);
 
-  useEffect(() => localStorage.setItem("bearcat_cart", JSON.stringify(lines)), [lines]);
+  useEffect(() => localStorage.setItem("pikuu_cart", JSON.stringify(lines)), [lines]);
 
   const add = (item, options, quantity = 1) => {
     const key = item.id + JSON.stringify(options);

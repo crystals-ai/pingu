@@ -1,37 +1,89 @@
 from fastapi import FastAPI, APIRouter, Header, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+import sqlite3
+import json
 import os
-import asyncio
 import httpx
-from html import escape
 import logging
 import uuid
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Union
 from datetime import datetime, timezone
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-client = AsyncIOMotorClient(os.environ['MONGO_URL'])
-db = client[os.environ['DB_NAME']]
-ADMIN_PASSCODE = os.environ['ADMIN_PASSCODE']
-WHATSAPP_NUMBER = os.environ['WHATSAPP_NUMBER']
-EMAIL_BASE_URL = "https://integrations.emergentagent.com"
-EMAIL_KEY = os.environ['EMERGENT_EMAIL_KEY']
-EMAIL_FROM_NAME = os.environ['EMAIL_FROM_NAME']
-OWNER_EMAIL = os.environ['OWNER_EMAIL']
-logger = logging.getLogger("bearcat")
+DB_PATH = Path(os.environ.get('SQLITE_DB_PATH', str(ROOT_DIR / 'pikuu.db')))
+ADMIN_PASSCODE = os.environ.get('ADMIN_PASSCODE', '123456')
+WHATSAPP_NUMBER = os.environ.get('WHATSAPP_NUMBER', '9674077720')
+
+TURSO_URL = os.environ.get(
+    "TURSO_URL",
+    "https://companydata-meecode.aws-ap-south-1.turso.io",
+).rstrip("/")
+TURSO_TOKEN = os.environ.get("TURSO_TOKEN", "")
+TURSO_PIPELINE_URL = f"{TURSO_URL}/v2/pipeline"
+
+logger = logging.getLogger("pikuu")
 
 app = FastAPI()
 api = APIRouter(prefix="/api")
-NO_ID = {"_id": 0}
 
 
-def new_id():
+def get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with get_db() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS categories (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                image TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS items (
+                id TEXT PRIMARY KEY,
+                category_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                brand TEXT NOT NULL DEFAULT '',
+                unit TEXT NOT NULL DEFAULT 'piece',
+                description TEXT NOT NULL DEFAULT '',
+                images TEXT NOT NULL DEFAULT '[]',
+                price REAL NOT NULL,
+                discount_price REAL,
+                attributes TEXT NOT NULL DEFAULT '[]',
+                featured INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS orders (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL,
+                email TEXT NOT NULL DEFAULT '',
+                address TEXT NOT NULL,
+                items TEXT NOT NULL DEFAULT '[]',
+                total REAL NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_items_category_id ON items(category_id);
+            CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
+            """
+        )
+
+
+def new_id() -> str:
     return str(uuid.uuid4())
 
 
@@ -69,8 +121,8 @@ class Item(ItemIn):
 
 class OrderLine(BaseModel):
     item_id: str
-    name: str
-    price: float
+    name: str = ""
+    price: float = 0
     quantity: int = Field(ge=1)
     options: dict = {}
 
@@ -79,7 +131,7 @@ class OrderIn(BaseModel):
     name: str = ""
     phone: str = Field(min_length=6)
     email: str = ""
-    address: str = Field(min_length=3)
+    address: str = ""
     items: List[OrderLine] = Field(min_length=1)
 
 
@@ -89,146 +141,376 @@ class Order(OrderIn):
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class FormEntryIn(BaseModel):
+    name: str = ""
+    email: str = ""
+    phone: str = Field(min_length=6)
+    items: List[dict] = Field(min_length=1)
+    time: Optional[str] = None
+
+
+def _to_turso_arg(val: Union[str, int, float, None]) -> dict:
+    if val is None:
+        return {"type": "null"}
+    if isinstance(val, bool):
+        return {"type": "integer", "value": str(int(val))}
+    if isinstance(val, int):
+        return {"type": "integer", "value": str(val)}
+    if isinstance(val, float):
+        return {"type": "float", "value": val}
+    return {"type": "text", "value": str(val)}
+
+
+async def turso_execute(sql: str, args: Optional[List[Union[str, int, float, None]]] = None) -> dict:
+    if not TURSO_URL or not TURSO_TOKEN:
+        raise RuntimeError("TURSO_URL or TURSO_TOKEN is not configured")
+
+    stmt: dict = {"sql": sql}
+    if args is not None:
+        stmt["args"] = [_to_turso_arg(a) for a in args]
+
+    payload = {
+        "requests": [
+            {"type": "execute", "stmt": stmt},
+            {"type": "close"},
+        ]
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(
+            TURSO_PIPELINE_URL,
+            headers={
+                "Authorization": f"Bearer {TURSO_TOKEN}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+        )
+    resp.raise_for_status()
+    data = resp.json()
+    first = (data.get("results") or [{}])[0]
+    if first.get("type") == "error":
+        err_msg = (first.get("error") or {}).get("message", "Unknown Turso SQL error")
+        raise RuntimeError(err_msg)
+    return data
+
+
+async def init_turso_table() -> None:
+    if not TURSO_TOKEN:
+        logger.warning("TURSO_TOKEN not set; skipping Turso table initialization")
+        return
+    await turso_execute(
+        """
+        CREATE TABLE IF NOT EXISTS form_entries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL DEFAULT '',
+            email TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL,
+            items TEXT NOT NULL DEFAULT '[]',
+            time TEXT NOT NULL
+        );
+        """
+    )
+
+
+async def insert_form_entry(
+    name: str,
+    email: str,
+    phone: str,
+    items_list: List[dict],
+    timestamp: Optional[str] = None,
+) -> dict:
+    entry_time = timestamp or datetime.now(timezone.utc).isoformat()
+    items_json = json.dumps(items_list)
+    await turso_execute(
+        """
+        INSERT INTO form_entries (name, email, phone, items, time)
+        VALUES (?, ?, ?, ?, ?);
+        """,
+        [name, email, phone, items_json, entry_time],
+    )
+    return {
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "items": items_list,
+        "time": entry_time,
+    }
+
+
+def _row_to_category(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "image": row["image"],
+        "description": row["description"],
+    }
+
+
+def _row_to_item(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "category_id": row["category_id"],
+        "name": row["name"],
+        "brand": row["brand"],
+        "unit": row["unit"],
+        "description": row["description"],
+        "images": json.loads(row["images"]),
+        "price": row["price"],
+        "discount_price": row["discount_price"],
+        "attributes": json.loads(row["attributes"]),
+        "featured": bool(row["featured"]),
+    }
+
+
+def _row_to_order(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "phone": row["phone"],
+        "email": row["email"],
+        "address": row["address"],
+        "items": json.loads(row["items"]),
+        "total": row["total"],
+        "created_at": row["created_at"],
+    }
+
+
 def require_admin(passcode: Optional[str]):
     if passcode != ADMIN_PASSCODE:
         raise HTTPException(status_code=401, detail="Invalid admin passcode")
 
 
-def _assert_safe_email(subject: str, html: str) -> None:
-    low = f"{subject}\n{html}".lower()
-    if any(t in low for t in ("<form", "<input", "<textarea", "<select", "href=", "src=")):
-        raise ValueError("Unsafe email content")
-
-
-async def notify_owner(order: "Order"):
-    rows = "".join(
-        f"<tr><td style='padding:4px 8px'>{escape(l.name)} ({escape(', '.join(map(str, l.options.values())))})</td>"
-        f"<td style='padding:4px 8px'>x{l.quantity}</td><td style='padding:4px 8px'>Rs {l.price * l.quantity:,.0f}</td></tr>"
-        for l in order.items)
-    subject = f"New {EMAIL_FROM_NAME} order #{order.id[:8]} - Rs {order.total:,.0f}"
-    html = (f"<table role='presentation' width='100%'><tr><td style='padding:24px;font-family:Arial,sans-serif'>"
-            f"<h2 style='margin:0 0 12px'>New order #{escape(order.id[:8])}</h2>"
-            f"<p><b>Name:</b> {escape(order.name or '-')}<br><b>Phone:</b> {escape(order.phone)}<br>"
-            f"<b>Email:</b> {escape(order.email or '-')}<br><b>Address:</b> {escape(order.address)}</p>"
-            f"<table style='border-collapse:collapse'>{rows}</table>"
-            f"<p><b>Total: Rs {order.total:,.0f}</b></p>"
-            f"<p style='font-size:12px;color:#888'>Sent by {escape(EMAIL_FROM_NAME)} order system.</p></td></tr></table>")
-    _assert_safe_email(subject, html)
-    try:
-        async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post(f"{EMAIL_BASE_URL}/api/v1/email/send", headers={"X-Email-Key": EMAIL_KEY},
-                             json={"to": [OWNER_EMAIL], "subject": subject, "html": html, "from_name": EMAIL_FROM_NAME})
-        r.raise_for_status()
-        logger.info(f"Order email sent: {r.json().get('id')}")
-    except Exception as e:
-        logger.error(f"Order email failed: {e}")
-
-
 @api.get("/")
-async def root():
-    return {"message": "Bearcat API"}
+def root():
+    return {"message": "Pikuu API"}
 
 
 @api.get("/categories", response_model=List[Category])
-async def list_categories():
-    return await db.categories.find({}, NO_ID).to_list(500)
+def list_categories():
+    with get_db() as conn:
+        rows = conn.execute("SELECT * FROM categories").fetchall()
+    return [_row_to_category(r) for r in rows]
 
 
 @api.get("/categories/{cid}", response_model=Category)
-async def get_category(cid: str):
-    doc = await db.categories.find_one({"id": cid}, NO_ID)
-    if not doc:
+def get_category(cid: str):
+    with get_db() as conn:
+        row = conn.execute("SELECT * FROM categories WHERE id = ?", (cid,)).fetchone()
+    if not row:
         raise HTTPException(404, "Category not found")
-    return doc
+    return _row_to_category(row)
 
 
 @api.get("/items", response_model=List[Item])
-async def list_items(category_id: Optional[str] = None, featured: Optional[bool] = None):
-    q = {}
+def list_items(category_id: Optional[str] = None, featured: Optional[bool] = None):
+    clauses = []
+    params = []
     if category_id:
-        q["category_id"] = category_id
+        clauses.append("category_id = ?")
+        params.append(category_id)
     if featured is not None:
-        q["featured"] = featured
-    return await db.items.find(q, NO_ID).to_list(1000)
+        clauses.append("featured = ?")
+        params.append(int(featured))
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    with get_db() as conn:
+        rows = conn.execute(f"SELECT * FROM items {where}", params).fetchall()
+    return [_row_to_item(r) for r in rows]
 
 
 @api.get("/items/{iid}", response_model=Item)
-async def get_item(iid: str):
-    doc = await db.items.find_one({"id": iid}, NO_ID)
-    if not doc:
+def get_item(iid: str):
+    with get_db() as conn:
+        row = conn.execute("SELECT * FROM items WHERE id = ?", (iid,)).fetchone()
+    if not row:
         raise HTTPException(404, "Item not found")
-    return doc
+    return _row_to_item(row)
 
 
 @api.post("/orders")
 async def create_order(body: OrderIn):
-    for line in body.items:
-        doc = await db.items.find_one({"id": line.item_id}, NO_ID)
-        if not doc:
-            raise HTTPException(400, f"Item {line.item_id} not found")
-        line.name = doc["name"]
-        line.price = doc["discount_price"] if doc.get("discount_price") is not None else doc["price"]
-    order = Order(**body.model_dump(), total=sum(l.price * l.quantity for l in body.items))
-    await db.orders.insert_one(order.model_dump())
-    asyncio.create_task(notify_owner(order))
-    return {"order": order.model_dump()}
+    computed_total = 0.0
+    compact_items: List[dict] = []
+
+    with get_db() as conn:
+        for line in body.items:
+            row = conn.execute("SELECT * FROM items WHERE id = ?", (line.item_id,)).fetchone()
+            if row:
+                line.name = row["name"]
+                unit_price = row["discount_price"] if row["discount_price"] is not None else row["price"]
+                line.price = unit_price
+            else:
+                if not line.name:
+                    line.name = line.item_id
+                unit_price = line.price
+
+            computed_total += unit_price * line.quantity
+            label = f"{line.name}" + (f" ({', '.join(map(str, line.options.values()))})" if line.options else "")
+            compact_items.append({label: line.quantity})
+
+        order = Order(**body.model_dump(), total=computed_total)
+        conn.execute(
+            """
+            INSERT INTO orders (id, name, phone, email, address, items, total, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                order.id,
+                order.name,
+                order.phone,
+                order.email,
+                order.address,
+                json.dumps([l.model_dump() for l in order.items]),
+                order.total,
+                order.created_at,
+            ),
+        )
+
+    try:
+        turso_entry = await insert_form_entry(
+            name=order.name,
+            email=order.email,
+            phone=order.phone,
+            items_list=compact_items,
+            timestamp=order.created_at,
+        )
+    except Exception as e:
+        logger.error(f"Failed to insert order into Turso form_entries: {e}")
+        raise HTTPException(status_code=502, detail="Failed to record entry in Turso")
+
+    return {"order": order.model_dump(), "turso_entry": turso_entry}
+
+
+@api.post("/form-entries")
+async def create_form_entry(body: FormEntryIn):
+    try:
+        entry = await insert_form_entry(
+            name=body.name,
+            email=body.email,
+            phone=body.phone,
+            items_list=body.items,
+            timestamp=body.time,
+        )
+    except Exception as e:
+        logger.error(f"Failed to insert form entry into Turso: {e}")
+        raise HTTPException(status_code=502, detail="Failed to write to Turso")
+    return {"entry": entry}
 
 
 @api.post("/admin/login")
-async def admin_login(x_admin_passcode: Optional[str] = Header(None)):
+def admin_login(x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
     return {"ok": True}
 
 
 @api.post("/admin/categories", response_model=Category)
-async def create_category(body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
+def create_category(body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
     cat = Category(**body.model_dump())
-    await db.categories.insert_one(cat.model_dump())
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO categories (id, name, image, description) VALUES (?, ?, ?, ?)",
+            (cat.id, cat.name, cat.image, cat.description),
+        )
     return cat
 
 
 @api.put("/admin/categories/{cid}", response_model=Category)
-async def update_category(cid: str, body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
+def update_category(cid: str, body: CategoryIn, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
-    await db.categories.update_one({"id": cid}, {"$set": body.model_dump()})
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE categories SET name = ?, image = ?, description = ? WHERE id = ?",
+            (body.name, body.image, body.description, cid),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Category not found")
     return Category(id=cid, **body.model_dump())
 
 
 @api.delete("/admin/categories/{cid}")
-async def delete_category(cid: str, x_admin_passcode: Optional[str] = Header(None)):
+def delete_category(cid: str, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
-    await db.categories.delete_one({"id": cid})
-    await db.items.delete_many({"category_id": cid})
+    with get_db() as conn:
+        conn.execute("DELETE FROM items WHERE category_id = ?", (cid,))
+        conn.execute("DELETE FROM categories WHERE id = ?", (cid,))
     return {"ok": True}
 
 
 @api.post("/admin/items", response_model=Item)
-async def create_item(body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
+def create_item(body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
     item = Item(**body.model_dump())
-    await db.items.insert_one(item.model_dump())
+    with get_db() as conn:
+        cat_exists = conn.execute("SELECT 1 FROM categories WHERE id = ?", (item.category_id,)).fetchone()
+        if not cat_exists:
+            raise HTTPException(400, f"Category {item.category_id} not found")
+        conn.execute(
+            """
+            INSERT INTO items (
+                id, category_id, name, brand, unit, description,
+                images, price, discount_price, attributes, featured
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                item.id,
+                item.category_id,
+                item.name,
+                item.brand,
+                item.unit,
+                item.description,
+                json.dumps(item.images),
+                item.price,
+                item.discount_price,
+                json.dumps([a.model_dump() for a in item.attributes]),
+                int(item.featured),
+            ),
+        )
     return item
 
 
 @api.put("/admin/items/{iid}", response_model=Item)
-async def update_item(iid: str, body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
+def update_item(iid: str, body: ItemIn, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
-    await db.items.update_one({"id": iid}, {"$set": body.model_dump()})
+    with get_db() as conn:
+        cur = conn.execute(
+            """
+            UPDATE items
+            SET category_id = ?, name = ?, brand = ?, unit = ?, description = ?,
+                images = ?, price = ?, discount_price = ?, attributes = ?, featured = ?
+            WHERE id = ?
+            """,
+            (
+                body.category_id,
+                body.name,
+                body.brand,
+                body.unit,
+                body.description,
+                json.dumps(body.images),
+                body.price,
+                body.discount_price,
+                json.dumps([a.model_dump() for a in body.attributes]),
+                int(body.featured),
+                iid,
+            ),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Item not found")
     return Item(id=iid, **body.model_dump())
 
 
 @api.delete("/admin/items/{iid}")
-async def delete_item(iid: str, x_admin_passcode: Optional[str] = Header(None)):
+def delete_item(iid: str, x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
-    await db.items.delete_one({"id": iid})
+    with get_db() as conn:
+        conn.execute("DELETE FROM items WHERE id = ?", (iid,))
     return {"ok": True}
 
 
 @api.get("/admin/orders", response_model=List[Order])
-async def list_orders(x_admin_passcode: Optional[str] = Header(None)):
+def list_orders(x_admin_passcode: Optional[str] = Header(None)):
     require_admin(x_admin_passcode)
-    return await db.orders.find({}, NO_ID).sort("created_at", -1).to_list(500)
+    with get_db() as conn:
+        rows = conn.execute("SELECT * FROM orders ORDER BY created_at DESC LIMIT 500").fetchall()
+    return [_row_to_order(r) for r in rows]
 
 
 U = "https://images.unsplash.com/"
@@ -265,20 +547,52 @@ SEED = [
 
 @app.on_event("startup")
 async def seed():
-    await db.categories.create_index("id", unique=True)
-    await db.items.create_index("id", unique=True)
-    await db.items.create_index("category_id")
-    await db.orders.create_index("created_at")
-    if await db.categories.count_documents({}) > 0:
-        return
-    for name, img, desc, items in SEED:
-        cat = Category(name=name, image=img, description=desc)
-        await db.categories.insert_one(cat.model_dump())
-        for n, brand, unit, price, disc, attrs, feat in items:
-            item = Item(category_id=cat.id, name=n, brand=brand, unit=unit, price=price, discount_price=disc,
-                        images=[img], description=f"Genuine {brand} {n.lower()}, delivered to your site within 1 day.",
-                        attributes=[Attribute(name=a, options=o) for a, o in attrs], featured=feat)
-            await db.items.insert_one(item.model_dump())
+    init_db()
+    await init_turso_table()
+    with get_db() as conn:
+        count = conn.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
+        if count > 0:
+            return
+        for name, img, desc, items in SEED:
+            cat = Category(name=name, image=img, description=desc)
+            conn.execute(
+                "INSERT INTO categories (id, name, image, description) VALUES (?, ?, ?, ?)",
+                (cat.id, cat.name, cat.image, cat.description),
+            )
+            for n, brand, unit, price, disc, attrs, feat in items:
+                item = Item(
+                    category_id=cat.id,
+                    name=n,
+                    brand=brand,
+                    unit=unit,
+                    price=price,
+                    discount_price=disc,
+                    images=[img],
+                    description=f"Genuine {brand} {n.lower()}, delivered to you within a day.",
+                    attributes=[Attribute(name=a, options=o) for a, o in attrs],
+                    featured=feat,
+                )
+                conn.execute(
+                    """
+                    INSERT INTO items (
+                        id, category_id, name, brand, unit, description,
+                        images, price, discount_price, attributes, featured
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item.id,
+                        item.category_id,
+                        item.name,
+                        item.brand,
+                        item.unit,
+                        item.description,
+                        json.dumps(item.images),
+                        item.price,
+                        item.discount_price,
+                        json.dumps([a.model_dump() for a in item.attributes]),
+                        int(item.featured),
+                    ),
+                )
 
 
 app.include_router(api)
@@ -290,8 +604,3 @@ app.add_middleware(
     allow_headers=["*"],
 )
 logging.basicConfig(level=logging.INFO)
-
-
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()

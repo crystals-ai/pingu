@@ -60,7 +60,7 @@ export default function ItemPage() {
           <button onClick={() => add(item, opts, qty)} className="flex-1 bg-brand text-ink font-semibold py-3 rounded-full hover:bg-brand-dark transition-colors" data-testid="item-add-to-cart">Add to cart</button>
         </div>
         <div className="flex items-center gap-3 mt-6 text-sm bg-white border border-line rounded-xl p-4">
-          <Truck className="w-5 h-5 text-brand-dark" /> Order now and get it delivered to your site in 1 day.
+          <Truck className="w-5 h-5 text-brand-dark" /> Order now and get it delivered to you within a day.
         </div>
         {item.description && <p className="mt-8 text-muted leading-relaxed" data-testid="item-description">{item.description}</p>}
       </div>
