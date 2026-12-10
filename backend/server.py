@@ -616,7 +616,7 @@ logging.basicConfig(level=logging.INFO)
 def self_ping():
     try:
         logger.info("Pinging self...")
-        requests.get("https://haulie.onrender.com")
+        requests.get("https://pingu-india.onrender.com/")
     except Exception:
         logger.exception("Self-ping failed")
 
