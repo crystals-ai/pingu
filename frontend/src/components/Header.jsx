@@ -15,7 +15,7 @@ export const Header = () => {
         <div className="max-w-7xl mx-auto px-5 md:px-8 h-20 md:h-24 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2" data-testid="logo-link">
             <span className="w-11 h-11 bg-ink rounded-lg grid place-items-center font-display font-black text-2xl text-brand">B</span>
-            <span className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">PIKUU</span>
+            <span className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">PINGU</span>
           </Link>
           <nav className="flex items-center gap-6 text-sm md:text-base font-semibold">
             <a href="/#categories" className="hidden sm:inline hover:opacity-70 transition-colors" data-testid="nav-categories">Categories</a>

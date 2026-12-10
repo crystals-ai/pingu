@@ -91,7 +91,7 @@ export default function Home() {
         <div className="lg:col-span-7 bg-white border border-line rounded-2xl p-8 flex gap-5">
           <GraduationCap className="w-10 h-10 text-brand-dark shrink-0" />
           <p className="text-muted text-base md:text-lg leading-relaxed">
-            Pikuu is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials as easy as ordering groceries. We work directly with authorised dealers so contractors, builders and homeowners get genuine brands at fair prices — delivered to you within just a day.
+            Pingu is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials as easy as ordering groceries. We work directly with authorised dealers so contractors, builders and homeowners get genuine brands at fair prices — delivered to you within just a day.
           </p>
         </div>
       </section>

@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-DB_PATH = Path(os.environ.get('SQLITE_DB_PATH', str(ROOT_DIR / 'pikuu.db')))
+DB_PATH = Path(os.environ.get('SQLITE_DB_PATH', str(ROOT_DIR / 'pingu.db')))
 ADMIN_PASSCODE = os.environ.get('ADMIN_PASSCODE', '123456')
 WHATSAPP_NUMBER = os.environ.get('WHATSAPP_NUMBER', '9674077720')
 
@@ -29,7 +29,7 @@ TURSO_URL = os.environ.get(
 TURSO_TOKEN = os.environ.get("TURSO_TOKEN", "")
 TURSO_PIPELINE_URL = f"{TURSO_URL}/v2/pipeline"
 
-logger = logging.getLogger("pikuu")
+logger = logging.getLogger("pingu")
 
 app = FastAPI()
 api = APIRouter(prefix="/api")
@@ -284,7 +284,7 @@ def require_admin(passcode: Optional[str]):
 
 @api.get("/")
 def root():
-    return {"message": "Pikuu API"}
+    return {"message": "Pingu API"}
 
 
 @api.get("/categories", response_model=List[Category])

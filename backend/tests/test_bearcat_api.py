@@ -1,11 +1,11 @@
-# Pikuu API regression: public catalog, orders, admin auth + CRUD
+# Pingu API regression: public catalog, orders, admin auth + CRUD
 import os
 import pytest
 import requests
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 API = f"{BASE_URL}/api"
-PASS = "pikuu2026"
+PASS = "pingu2026"
 H = {"X-Admin-Passcode": PASS}
 
 
