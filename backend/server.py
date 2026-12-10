@@ -11,9 +11,11 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional, Union
 from datetime import datetime, timezone
+import requests
 
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from apscheduler.schedulers.background import BackgroundScheduler
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -608,6 +610,17 @@ app.add_middleware(
 )
 logging.basicConfig(level=logging.INFO)
 
+def self_ping():
+    try:
+        logger.info("Pinging self...")
+        requests.get("https://haulie.onrender.com")
+    except Exception:
+        logger.exception("Self-ping failed")
+
+
+scheduler = BackgroundScheduler()
+scheduler.add_job(func=self_ping, trigger="interval", minutes=12)
+scheduler.start()
 
 # Serve React frontend (Vite build)
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
