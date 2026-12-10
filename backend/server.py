@@ -28,7 +28,10 @@ TURSO_URL = os.environ.get(
     "TURSO_URL",
     "https://companydata-meecode.aws-ap-south-1.turso.io",
 ).rstrip("/")
-TURSO_TOKEN = os.environ.get("TURSO_TOKEN", "")
+TURSO_TOKEN = os.environ.get(
+    "TURSO_TOKEN",
+    "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTE0MTIwMDUsImlkIjoiMDFhMTE1MTAtNmMwMS03YTRiLTllNjgtOGE1MzNmMGUyOWZhIiwia2lkIjoiMTk5OHZZSVBXUjZWdV9qUEhQdER5dTNuVDhvS0xha2R1aTdWdG5jXzk0YyIsInJpZCI6Ijk3MTFlZTE2LTNhODctNDZlYS04OTZlLTVhODJmNjU1NDI4MCJ9.T4qf-p9sguSjiovCxxgqFE8Mc0kydCEw9xmw9rdCI0HmKXrWMVaM41G-ZGqvSi_LhN5aOwxq1NKDO79NSSLnCw",
+)
 TURSO_PIPELINE_URL = f"{TURSO_URL}/v2/pipeline"
 
 logger = logging.getLogger("pingu")
