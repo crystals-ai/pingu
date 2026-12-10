@@ -12,6 +12,9 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Union
 from datetime import datetime, timezone
 
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -604,3 +607,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 logging.basicConfig(level=logging.INFO)
+
+
+# Serve React frontend (Vite build)
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+class SPAStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            # Never redirect unknown API URLs to the React app
+            if scope["path"].startswith("/api"):
+                raise
+
+            # React Router fallback
+            if exc.status_code == 404:
+                return await super().get_response("index.html", scope)
+
+            raise
+
+
+app.mount(
+    "/",
+    SPAStaticFiles(directory=str(FRONTEND_DIST), html=True),
+    name="frontend",
+)
