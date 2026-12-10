@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional, Union
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import requests
 
 from fastapi.staticfiles import StaticFiles
@@ -146,7 +146,7 @@ class OrderIn(BaseModel):
 class Order(OrderIn):
     id: str = Field(default_factory=new_id)
     total: float = 0
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat())
 
 
 class FormEntryIn(BaseModel):
