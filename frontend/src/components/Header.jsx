@@ -17,7 +17,7 @@ export const Header = () => {
 		  <img
 			src="/pingu.png"
 			alt="Pingu logo"
-			className="w-14 h-14 object-contain"
+			className="w-20 h-20 object-contain"
 			/>
             <span className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">PINGU</span>
           </Link>
