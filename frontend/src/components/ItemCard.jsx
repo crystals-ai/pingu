@@ -10,7 +10,13 @@ export const ItemCard = ({ item }) => {
   return (
     <div className="group bg-white border border-line rounded-xl overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl transition-[transform,box-shadow] duration-300" data-testid={`item-card-${item.id}`}>
       <Link to={`/item/${item.id}`} className="relative aspect-[4/3] overflow-hidden bg-stone-100" data-testid="item-card-link">
-        <img src={item.images?.[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+		<img
+		src={item.images?.[0]}
+		alt={item.name}
+		loading="lazy"
+		decoding="async"
+		className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+		/>
         {off > 0 && <span className="absolute top-3 left-3 bg-brand text-ink text-xs font-bold px-2 py-1 rounded">{off}% OFF</span>}
       </Link>
       <div className="p-4 flex flex-col flex-1">

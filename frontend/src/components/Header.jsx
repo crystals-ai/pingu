@@ -15,7 +15,7 @@ export const Header = () => {
         <div className="max-w-7xl mx-auto px-5 md:px-8 h-20 md:h-24 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2" data-testid="logo-link">
 		  <img
-			src="/pingu.png"
+			src="/pingu.webp"
 			alt="Pingu logo"
 			className="w-20 h-20 object-contain"
 			/>

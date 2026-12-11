@@ -524,29 +524,29 @@ def list_orders(x_admin_passcode: Optional[str] = Header(None)):
 U = "https://images.unsplash.com/"
 Q = "?crop=entropy&cs=srgb&fm=jpg&q=80&w=900"
 SEED = [
-    ("Cement", "/cement.png", "OPC & PPC cement from top brands", [
+    ("Cement", "/cement.webp", "OPC & PPC cement from top brands", [
         ("UltraTech OPC 53 Grade Cement", "UltraTech", "bag (50kg)", 450, 415, [("Grade", ["53", "43"])], True),
         ("ACC PPC Cement", "ACC", "bag (50kg)", 420, None, [("Type", ["PPC", "Concrete+"])], False),
         ("Dalmia DSP Cement", "Dalmia", "bag (50kg)", 440, 405, [("Grade", ["53"])], False),
     ]),
-    ("Steel", "/rod.png", "TMT bars and binding wire", [
+    ("Steel", "/rod.webp", "TMT bars and binding wire", [
         ("JSW Neosteel TMT Bar", "JSW", "rod", 780, 720, [("Diameter", ["8mm", "10mm", "12mm", "16mm"]), ("Grade", ["Fe 500D", "Fe 550D"]), ("Length", ["12m"])], True),
         ("Tata Tiscon TMT Bar", "Tata", "rod", 820, None, [("Diameter", ["8mm", "12mm"]), ("Grade", ["Fe 500D"])], False),
     ]),
-    ("Electrical", "/wire.png", "Wires, switches & fittings", [
+    ("Electrical", "/wire.webp", "Wires, switches & fittings", [
         ("Havells Lifeline FR Wire", "Havells", "coil (90m)", 1850, 1599, [("Colour", ["Red", "Black", "Blue", "Green", "Yellow"]), ("Size", ["1 sq mm", "1.5 sq mm", "2.5 sq mm"]), ("Length", ["90m", "180m"])], True),
         ("Polycab Optima Wire", "Polycab", "coil (90m)", 1650, None, [("Colour", ["Red", "Black"]), ("Size", ["1.5 sq mm", "4 sq mm"])], False),
         ("Anchor Roma Switch 6A", "Anchor", "piece", 65, 52, [("Colour", ["White", "Black"])], False),
     ]),
-    ("Bathware", "/bath.png", "Taps, showers & sanitaryware", [
+    ("Bathware", "/bath.webp", "Taps, showers & sanitaryware", [
         ("Jaquar Pillar Cock", "Jaquar", "piece", 2400, 1950, [("Finish", ["Chrome", "Matt Black"])], True),
         ("Hindware Wall Mixer", "Hindware", "piece", 3200, None, [("Finish", ["Chrome"])], False),
     ]),
-    ("Plumbing", "/plumbing.png", "CPVC, UPVC & PVC pipes", [
+    ("Plumbing", "/plumbing.webp", "CPVC, UPVC & PVC pipes", [
         ("Astral CPVC Pipe SDR 11", "Astral", "pipe (3m)", 380, 340, [("Diameter", ["1/2 inch", "3/4 inch", "1 inch"]), ("Length", ["3m"])], True),
         ("Supreme PVC Pipe", "Supreme", "pipe (6m)", 520, None, [("Diameter", ["1 inch", "2 inch", "4 inch"]), ("Pressure", ["4kg", "6kg"])], False),
     ]),
-    ("Paints", "/paints.png", "Interior & exterior paints", [
+    ("Paints", "/paints.webp", "Interior & exterior paints", [
         ("Asian Paints Tractor Emulsion", "Asian Paints", "bucket (20L)", 3800, 3450, [("Colour", ["White", "Ivory", "Sky Blue"]), ("Size", ["10L", "20L"])], True),
         ("Berger Walmasta", "Berger", "bucket (20L)", 3100, None, [("Colour", ["White", "Off White"])], False),
     ]),
