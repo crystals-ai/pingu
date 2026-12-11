@@ -4,7 +4,7 @@ import { ArrowRight, MapPin, GraduationCap, Clock, ShieldCheck, BadgeIndianRupee
 import { api } from "@/lib/api";
 import { ItemCard } from "@/components/ItemCard";
 
-const HERO = "/landing_page.png";
+const HERO = "/landing_page.webp";
 const PERKS = [
   [Clock, "1-day delivery", "Order today, materials on site by tomorrow."],
   [ShieldCheck, "Genuine brands", "Sourced directly from authorised dealers."],
