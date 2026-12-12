@@ -54,17 +54,17 @@ export default function Home() {
 
       <section id="early-bird" className="max-w-7xl mx-auto px-5 md:px-8 mt-20">
         <div className="bg-ink text-white rounded-2xl p-8 md:p-10">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Limited launch benefits</span>
-          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Early Bird Offers</h2>
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Join our Waitlist and get exclusive limited launch benefits</span>
+          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Early Bird Offers For First 50 People to Join</h2>
           <div className="grid md:grid-cols-2 gap-5 mt-8">
             <div className="bg-white/10 rounded-xl p-6">
               <p className="text-brand font-display font-extrabold text-4xl">15% OFF</p>
-              <p className="font-semibold text-lg mt-2">First 25 customers</p>
+              <p className="font-semibold text-lg mt-2">First 25 people to join</p>
               <p className="text-white/75 mt-1">On your first 3 orders.</p>
             </div>
             <div className="bg-white/10 rounded-xl p-6">
               <p className="text-brand font-display font-extrabold text-4xl">10% OFF</p>
-              <p className="font-semibold text-lg mt-2">Next 25 customers</p>
+              <p className="font-semibold text-lg mt-2">Next 25 people to join</p>
               <p className="text-white/75 mt-1">On your first 3 orders.</p>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function Home() {
 
       <section id="categories" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">
         <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Shop by category</h2>
-        <p className="text-muted mt-2 text-base md:text-lg">Everything your site needs, in one place.</p>
+        <p className="text-muted mt-2 text-base md:text-lg">Everything you need, in one place.</p>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mt-10">
           {cats.map((c, i) => (
             <Link key={c.id} to={`/category/${c.id}`} className="group relative aspect-[4/3] rounded-xl overflow-hidden fade-up" style={{ animationDelay: `${i * 60}ms` }} data-testid={`category-card-${c.name.toLowerCase()}`}>
@@ -116,9 +116,9 @@ export default function Home() {
 
       <section id="locations" className="max-w-7xl mx-auto px-5 md:px-8 mt-24" data-testid="locations-section">
         <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Where we deliver</h2>
-        <p className="text-muted mt-2 text-base md:text-lg">Currently serving these areas in Kolkata — more coming soon.</p>
+        <p className="text-muted mt-2 text-base md:text-lg">We will serve these areas in Kolkata in different phases — more coming soon.</p>
         <div className="grid sm:grid-cols-3 gap-4 md:gap-6 mt-10">
-          {["Salt Lake", "New Town", "Chinar Park"].map((l) => (
+          {["Salt Lake - Phase 1", "New Town - Phase 1", "Chinar Park - Phase 1", "Kaikhali - Phase 1", "Nager Bazar - Phase 2", "Dum Dum - Phase 2", "Bangur - Phase 3", "Dum Dum Park - Phase 3", "South Kolkata - Phase 4", "Central Kolkata - Phase 5", "Behala - Phase 6", "Suburbs - Phase 7"].map((l) => (
             <div key={l} className="bg-brand/20 border border-[#F2D27A] rounded-xl p-6 flex items-center gap-4 hover:-translate-y-1 transition-transform" data-testid={`location-${l.toLowerCase().replace(" ", "-")}`}>
               <span className="w-11 h-11 rounded-full bg-ink grid place-items-center"><MapPin className="w-5 h-5 text-brand" /></span>
               <div><p className="font-display font-bold text-xl">{l}</p><p className="text-sm text-muted">Kolkata · 1-day delivery</p></div>
