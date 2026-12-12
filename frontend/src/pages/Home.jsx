@@ -6,7 +6,7 @@ import { ItemCard } from "@/components/ItemCard";
 
 const HERO = "/landing_page.webp";
 const PERKS = [
-  [Clock, "1-day delivery", "Order today, materials on site by tomorrow."],
+  [Clock, "Max 1-day delivery", "Order today, materials on site by tomorrow."],
   [ShieldCheck, "Genuine brands", "Sourced directly from authorised dealers."],
   [BadgeIndianRupee, "Best prices", "Transparent pricing, no haggling needed."],
   [Truck, "Doorstep unloading", "We deliver and unload at your site."],
@@ -42,7 +42,7 @@ export default function Home() {
           <img src={HERO} alt="Construction site" className="w-full aspect-[5/4] object-cover rounded-2xl" />
           <div className="absolute -bottom-6 left-6 bg-white border border-line rounded-xl px-5 py-4 shadow-xl">
             <p className="font-display font-extrabold text-3xl">24h</p>
-            <p className="text-xs text-muted">average delivery time</p>
+            <p className="text-xs text-muted">max delivery time</p>
           </div>
         </div>
       </section>
