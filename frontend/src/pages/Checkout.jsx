@@ -75,11 +75,11 @@ export default function Checkout() {
       <Dialog open={!!done} onOpenChange={(o) => { if (!o) nav("/"); }}>
         <DialogContent className="text-center bg-paper" data-testid="order-success">
           <CheckCircle2 className="w-16 h-16 mx-auto text-green-600" />
-          <DialogTitle className="font-display font-extrabold text-3xl text-center">Order placed successfully!</DialogTitle>
-          <DialogDescription className="text-center">
+          <DialogTitle className="font-display font-extrabold text-3xl text-center">We are not taking orders now. But hold tight! We will be live soon! Join our Waitlist for exclusive offers!</DialogTitle>
+          {/*<DialogDescription className="text-center">
             {done && `Order #${done.id.slice(0, 8)} for ${inr(done.total)}. We'll call you on ${done.phone} to confirm delivery.`}
-          </DialogDescription>
-          <button onClick={() => nav("/")} className="mt-2 bg-brand text-ink font-semibold py-3 rounded-full hover:bg-brand-dark transition-colors" data-testid="order-success-continue">Continue shopping</button>
+          </DialogDescription>*/}
+          <button onClick={() => nav("/")} className="mt-2 bg-brand text-ink font-semibold py-3 rounded-full hover:bg-brand-dark transition-colors" data-testid="order-success-continue">Join Our Waitlist</button>
         </DialogContent>
       </Dialog>
     </main>
