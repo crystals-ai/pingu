@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useWaitlist } from "@/context/WaitlistContext";
 import { api } from "@/lib/api";
@@ -6,46 +6,36 @@ import { api } from "@/lib/api";
 export const WaitlistDialog = () => {
   const { open, setOpen } = useWaitlist();
   const [waitlist, setWaitlist] = useState({ name: "", email: "", contact: "", street: "", building_number: "", district: "", pincode: "" });
-  const [districts, setDistricts] = useState([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch(`${import.meta.env.BASE_URL}west_bengal_districts.csv`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Could not load West Bengal districts");
-        }
-        return response.text();
-      })
-      .then((csv) => {
-        // The CSV's first column is "District"; skip the header row.
-        const cleanCsv = csv.charCodeAt(0) === 0xFEFF ? csv.slice(1) : csv;
-        const rows = cleanCsv.split(/\r?\n/).filter(Boolean);
-        const headers = rows[0].split(",").map((header) => header.trim().toLowerCase());
-        const districtColumn = headers.indexOf("district");
-
-        if (districtColumn === -1) {
-          throw new Error('The CSV must contain a "District" column.');
-        }
-
-        const names = rows
-          .slice(1)
-          .map((row) => row.split(",")[districtColumn]?.trim())
-          .filter(Boolean);
-
-        if (!cancelled) {
-          setDistricts([...new Set(names)]);
-        }
-      })
-      .catch((error) => {
-        console.error("District list loading failed:", error);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Keep the district options in the component so they load reliably in production
+  // without depending on a separately deployed CSV file.
+  const districts = [
+    "Alipurduar",
+    "Arambagh",
+    "Bankura",
+    "Basirhat",
+    "Birbhum",
+    "Cooch Behar",
+    "Dakshin Dinajpur",
+    "Darjeeling",
+    "Hooghly",
+    "Howrah",
+    "Jalpaiguri",
+    "Jangipur",
+    "Jhargram",
+    "Kalimpong",
+    "Kolkata",
+    "Malda",
+    "Murshidabad",
+    "Nadia",
+    "North 24 Parganas",
+    "Paschim Bardhaman",
+    "Paschim Medinipur",
+    "Purba Bardhaman",
+    "Purulia",
+    "South 24 Parganas",
+    "Sundarban",
+    "Uttar Dinajpur",
+  ];
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -114,7 +104,7 @@ export const WaitlistDialog = () => {
                 onChange={(e) => setWaitlist({ ...waitlist, district: e.target.value })}
                 className="mt-2 w-full rounded-lg border border-line px-4 py-3 font-normal bg-white"
               >
-                <option value="">Select your district</option>
+                <option value="" disabled>Select your district</option>
                 {districts.map((district) => (
                   <option key={district} value={district}>
                     {district}
