@@ -44,6 +44,14 @@ export const Header = () => {
               <a href="/#locations" className="hover:opacity-70 transition-opacity" data-testid="nav-locations">Locations</a>
             </div>
 
+            <a
+              href="/#about"
+              className="lg:hidden shrink-0 text-xs sm:text-sm font-bold hover:opacity-70 transition-opacity"
+              data-testid="nav-about-mobile"
+            >
+              About
+            </a>
+
             <button
               type="button"
               onClick={() => setWaitlistOpen(true)}
