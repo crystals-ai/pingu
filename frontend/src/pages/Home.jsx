@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, MapPin, GraduationCap, Clock, ShieldCheck, BadgeIndianRupee, Truck } from "lucide-react";
 import { api } from "@/lib/api";
-import { ItemCard } from "@/components/ItemCard";
+import { useWaitlist } from "@/context/WaitlistContext";
 
 const HERO = "/landing_page.webp";
 const PERKS = [
@@ -14,28 +14,33 @@ const PERKS = [
 
 export default function Home() {
   const [cats, setCats] = useState([]);
-  const [items, setItems] = useState([]);
+  const { setOpen: setWaitlistOpen } = useWaitlist();
   useEffect(() => {
     api.get("/categories").then((r) => setCats(r.data));
-    api.get("/items", { params: { featured: true } }).then((r) => setItems(r.data));
   }, []);
 
   return (
     <main>
       <section className="max-w-7xl mx-auto px-5 md:px-8 pt-12 md:pt-20 grid lg:grid-cols-12 gap-10 items-center">
         <div className="lg:col-span-6 fade-up">
+          <div className="coming-soon-banner rounded-full px-4 py-1.5 mb-3" role="status">
+            <span className="text-xs font-bold uppercase tracking-[0.22em] text-brand">Coming soon</span>
+          </div>
           <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] bg-brand/20 text-ink px-3 py-1 rounded-full">Construction supplies, simplified</span>
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.02] mt-6 tracking-tight" data-testid="hero-heading">
             Building materials,<br />delivered within <span className="bg-brand px-2">1 day.</span>
           </h1>
           <p className="text-base md:text-lg text-muted mt-6 max-w-lg">
-            Cement, steel, electricals, plumbing, bathware and paints from trusted brands — ordered in minutes and delivered to you within a day.
+            Cement, steel, house electricals, plumbing, bathware, paints and more from trusted brands — ordered in minutes and delivered to you within a day.
           </p>
-          <div className="flex gap-3 mt-8">
-            <a href="#categories" className="bg-ink text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:opacity-90 transition-colors" data-testid="hero-shop-button">
+          <p className="font-bold text-ink mt-5 max-w-lg">Join our waitlist and be among the first few users to get attractive early bird offers.</p>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <button type="button" onClick={() => setWaitlistOpen(true)} className="bg-ink text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition-colors" data-testid="hero-waitlist-button">
+              Join our waitlist
+            </button>
+            <a href="#categories" className="bg-white border border-line text-ink px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:opacity-90 transition-colors" data-testid="hero-shop-button">
               Shop categories <ArrowRight className="w-4 h-4" />
             </a>
-            <a href="#popular" className="border border-ink px-6 py-3 rounded-full font-semibold hover:bg-ink hover:text-white transition-colors" data-testid="hero-popular-button">Popular items</a>
           </div>
         </div>
         <div className="lg:col-span-6 relative fade-up" style={{ animationDelay: "120ms" }}>
@@ -43,6 +48,25 @@ export default function Home() {
           <div className="absolute -bottom-6 left-6 bg-white border border-line rounded-xl px-5 py-4 shadow-xl">
             <p className="font-display font-extrabold text-3xl">24h</p>
             <p className="text-xs text-muted">max delivery time</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="early-bird" className="max-w-7xl mx-auto px-5 md:px-8 mt-20">
+        <div className="bg-ink text-white rounded-2xl p-8 md:p-10">
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Limited launch benefits</span>
+          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Early Bird Offers</h2>
+          <div className="grid md:grid-cols-2 gap-5 mt-8">
+            <div className="bg-white/10 rounded-xl p-6">
+              <p className="text-brand font-display font-extrabold text-4xl">15% OFF</p>
+              <p className="font-semibold text-lg mt-2">First 25 customers</p>
+              <p className="text-white/75 mt-1">On your first 3 orders.</p>
+            </div>
+            <div className="bg-white/10 rounded-xl p-6">
+              <p className="text-brand font-display font-extrabold text-4xl">10% OFF</p>
+              <p className="font-semibold text-lg mt-2">Next 25 customers</p>
+              <p className="text-white/75 mt-1">On your first 3 orders.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -77,12 +101,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="popular" className="max-w-7xl mx-auto px-5 md:px-8 mt-24">
-        <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Popular items</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mt-10">
-          {items.map((it) => <ItemCard key={it.id} item={it} />)}
-        </div>
-      </section>
       <section id="about" className="max-w-7xl mx-auto px-5 md:px-8 mt-24 grid lg:grid-cols-12 gap-10 items-center" data-testid="about-section">
         <div className="lg:col-span-5">
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark">About us</span>

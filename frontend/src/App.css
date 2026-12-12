@@ -31,3 +31,39 @@
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.coming-soon-banner {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.coming-soon-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    #FFC21A 0 10px,
+    #4A2C17 10px 20px
+  );
+  background-size: 28px 28px;
+  animation: comingSoonStripes 0.9s linear infinite;
+}
+.coming-soon-banner::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: #4A2C17;
+  border-radius: inherit;
+  z-index: 0;
+}
+.coming-soon-banner > span {
+  position: relative;
+  z-index: 1;
+}
+@keyframes comingSoonStripes {
+  to { background-position: 28px 0; }
+}

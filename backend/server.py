@@ -157,6 +157,16 @@ class FormEntryIn(BaseModel):
     time: Optional[str] = None
 
 
+class WaitlistEntryIn(BaseModel):
+    name: str = Field(min_length=2)
+    email: str = ""
+    contact: str = Field(min_length=6)
+    street: str = Field(min_length=1)
+    building_number: str = Field(min_length=1)
+    district: str = Field(min_length=1)
+    pincode: str = Field(pattern=r"^[0-9]{6}$")
+
+
 def _to_turso_arg(val: Union[str, int, float, None]) -> dict:
     if val is None:
         return {"type": "null"}
@@ -214,6 +224,21 @@ async def init_turso_table() -> None:
             phone TEXT NOT NULL,
             items TEXT NOT NULL DEFAULT '[]',
             time TEXT NOT NULL
+        );
+        """
+    )
+    await turso_execute(
+        """
+        CREATE TABLE IF NOT EXISTS waitlist_entries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL DEFAULT '',
+            contact TEXT NOT NULL,
+            street TEXT NOT NULL,
+            building_number TEXT NOT NULL,
+            district TEXT NOT NULL,
+            pincode TEXT NOT NULL,
+            created_at TEXT NOT NULL
         );
         """
     )
@@ -401,6 +426,33 @@ async def create_form_entry(body: FormEntryIn):
         logger.error(f"Failed to insert form entry into Turso: {e}")
         raise HTTPException(status_code=502, detail="Failed to write to Turso")
     return {"entry": entry}
+
+
+@api.post("/waitlist")
+async def create_waitlist_entry(body: WaitlistEntryIn):
+    created_at = datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat()
+    try:
+        await turso_execute(
+            """
+            INSERT INTO waitlist_entries
+                (name, email, contact, street, building_number, district, pincode, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            [
+                body.name.strip(),
+                body.email.strip(),
+                body.contact.strip(),
+                body.street.strip(),
+                body.building_number.strip(),
+                body.district.strip(),
+                body.pincode.strip(),
+                created_at,
+            ],
+        )
+    except Exception as e:
+        logger.error(f"Failed to insert waitlist entry into Turso: {e}")
+        raise HTTPException(status_code=502, detail="Failed to save your waitlist entry")
+    return {"ok": True, "message": "Successfully joined the waitlist"}
 
 
 @api.post("/admin/login")

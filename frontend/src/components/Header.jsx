@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { ShoppingCart, Truck } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useWaitlist } from "@/context/WaitlistContext";
 import { CartSheet } from "@/components/CartSheet";
+import { WaitlistDialog } from "@/components/WaitlistDialog";
 
 export const Header = () => {
   const { count, setOpen } = useCart();
+  const { setOpen: setWaitlistOpen } = useWaitlist();
   return (
     <>
       <div className="bg-ink text-white text-xs py-2 text-center tracking-wide" data-testid="top-strip">
@@ -26,6 +29,7 @@ export const Header = () => {
             <a href="/#how" className="hidden sm:inline hover:opacity-70 transition-opacity" data-testid="nav-how">How it works</a>
             <a href="/#about" className="hidden sm:inline hover:opacity-70 transition-opacity" data-testid="nav-about">About</a>
             <a href="/#locations" className="hidden sm:inline hover:opacity-70 transition-opacity" data-testid="nav-locations">Locations</a>
+            <button type="button" onClick={() => setWaitlistOpen(true)} className="inline-flex items-center bg-white text-ink px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-bold hover:opacity-90 transition-colors whitespace-nowrap" data-testid="header-waitlist-button">Join the Waitlist</button>
             <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 bg-ink text-white px-4 py-2 rounded-full hover:opacity-90 transition-colors" data-testid="header-cart-button">
               <ShoppingCart className="w-4 h-4" /> Cart
               <span className="bg-brand text-ink text-xs font-bold rounded-full px-2 py-0.5" data-testid="cart-count">{count}</span>
@@ -34,6 +38,7 @@ export const Header = () => {
         </div>
       </header>
       <CartSheet />
+      <WaitlistDialog />
     </>
   );
 };
