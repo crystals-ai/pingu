@@ -33,10 +33,10 @@ export default function Home() {
           <p className="text-base md:text-lg text-muted mt-6 max-w-lg">
             Cement, steel, house electricals, plumbing, bathware, paints and more from trusted brands — ordered in minutes and delivered to you within a day.
           </p>
-          <p className="font-bold text-ink mt-5 max-w-lg">Join our waitlist and be among the first few users to get attractive early bird offers.</p>
+          <p className="font-bold text-ink mt-5 max-w-lg">Sign up to be among the first few users to get attractive early bird offers.</p>
           <div className="flex flex-wrap gap-3 mt-8">
             <button type="button" onClick={() => setWaitlistOpen(true)} className="bg-ink text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition-colors" data-testid="hero-waitlist-button">
-              Join our waitlist
+              Sign up
             </button>
             <a href="#categories" className="bg-white border border-line text-ink px-6 py-3 rounded-full font-semibold flex items-center gap-2 hover:opacity-90 transition-colors" data-testid="hero-shop-button">
               Shop categories <ArrowRight className="w-4 h-4" />
@@ -54,17 +54,17 @@ export default function Home() {
 
       <section id="early-bird" className="max-w-7xl mx-auto px-5 md:px-8 mt-20">
         <div className="bg-ink text-white rounded-2xl p-8 md:p-10">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Join our Waitlist and get exclusive limited launch benefits</span>
-          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Early Bird Offers For First 50 People to Join</h2>
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Sign up and get exclusive limited launch benefits</span>
+          <h2 className="font-display font-extrabold text-3xl md:text-4xl tracking-tight mt-3">Early Bird Offers For First 50 People to Sign up.</h2>
           <div className="grid md:grid-cols-2 gap-5 mt-8">
             <div className="bg-white/10 rounded-xl p-6">
               <p className="text-brand font-display font-extrabold text-4xl">15% OFF</p>
-              <p className="font-semibold text-lg mt-2">First 25 people to join</p>
+              <p className="font-semibold text-lg mt-2">First 25 people to sign up.</p>
               <p className="text-white/75 mt-1">On your first 3 orders.</p>
             </div>
             <div className="bg-white/10 rounded-xl p-6">
               <p className="text-brand font-display font-extrabold text-4xl">10% OFF</p>
-              <p className="font-semibold text-lg mt-2">Next 25 people to join</p>
+              <p className="font-semibold text-lg mt-2">Next 25 people to sign up.</p>
               <p className="text-white/75 mt-1">On your first 3 orders.</p>
             </div>
           </div>

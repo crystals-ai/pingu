@@ -452,7 +452,7 @@ async def create_waitlist_entry(body: WaitlistEntryIn):
     except Exception as e:
         logger.error(f"Failed to insert waitlist entry into Turso: {e}")
         raise HTTPException(status_code=502, detail="Failed to save your waitlist entry")
-    return {"ok": True, "message": "Successfully joined the waitlist"}
+    return {"ok": True, "message": "Your signup is successfully! Stay tuned for more soon!"}
 
 
 @api.post("/admin/login")

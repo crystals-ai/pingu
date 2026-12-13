@@ -58,8 +58,8 @@ export const Header = () => {
               className="inline-flex shrink-0 items-center justify-center bg-white text-ink px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-bold hover:opacity-90 transition-colors whitespace-nowrap"
               data-testid="header-waitlist-button"
             >
-              <span className="sm:hidden">Join Waitlist</span>
-              <span className="hidden sm:inline">Join the Waitlist</span>
+              <span className="sm:hidden">Sign up</span>
+              <span className="hidden sm:inline">Sign up</span>
             </button>
 
             <button

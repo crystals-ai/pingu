@@ -45,12 +45,12 @@ export const WaitlistDialog = () => {
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-paper border-line" data-testid="waitlist-dialog">
         <DialogHeader>
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-dark">Get early access</span>
-          <DialogTitle className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Join our Waitlist</DialogTitle>
+          <DialogTitle className="font-display font-extrabold text-3xl md:text-4xl tracking-tight">Sign up to get exclusive early bird offers</DialogTitle>
           <DialogDescription className="text-muted">First 25 signups get 15% off on first 3 orders, next 25 signups get 10% off on first 3 orders!</DialogDescription>
         </DialogHeader>
         {submitted ? (
           <div className="rounded-xl bg-brand/20 border border-[#F2D27A] p-5 font-semibold" role="status">
-            Thank you for joining the waitlist! We'll be in touch.
+            Thank you for signing up! We'll be in touch.
           </div>
         ) : (
           <form className="grid sm:grid-cols-2 gap-5" onSubmit={async (event) => {
