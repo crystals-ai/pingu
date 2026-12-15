@@ -16,7 +16,7 @@ export const Header = () => {
         data-testid="top-strip"
       >
         <Truck className="inline w-3.5 h-3.5 mr-2 text-brand" />
-        Delivery of construction materials to you within a day
+        Delivery of construction materials to you within 3 days
       </div>
 
       <header className="sticky top-0 z-40 bg-brand text-ink border-b border-[#E0A800] shadow-sm">

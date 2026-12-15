@@ -28,10 +28,10 @@ export default function Home() {
           </div>
           <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] bg-brand/20 text-ink px-3 py-1 rounded-full">Construction supplies, simplified</span>
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.02] mt-6 tracking-tight" data-testid="hero-heading">
-            Building materials,<br />delivered within <span className="bg-brand px-2">1 day.</span>
+            Building materials,<br />delivered within <span className="bg-brand px-2">3 days.</span>
           </h1>
           <p className="text-base md:text-lg text-muted mt-6 max-w-lg">
-            Cement, steel, house electricals, plumbing, bathware, paints and more from trusted brands — ordered in minutes and delivered to you within a day.
+            Cement, steel, house electricals, plumbing, bathware, paints and more from trusted brands — ordered in minutes and delivered to you within 3 days.
           </p>
           <p className="font-bold text-ink mt-5 max-w-lg">Sign up to be among the first few users to get attractive early bird offers.</p>
           <div className="flex flex-wrap gap-3 mt-8">
@@ -46,7 +46,7 @@ export default function Home() {
         <div className="lg:col-span-6 relative fade-up" style={{ animationDelay: "120ms" }}>
           <img src={HERO} alt="Construction site" className="w-full aspect-[5/4] object-cover rounded-2xl" />
           <div className="absolute -bottom-6 left-6 bg-white border border-line rounded-xl px-5 py-4 shadow-xl">
-            <p className="font-display font-extrabold text-3xl">24h</p>
+            <p className="font-display font-extrabold text-3xl">72h</p>
             <p className="text-xs text-muted">max delivery time</p>
           </div>
         </div>
@@ -109,7 +109,7 @@ export default function Home() {
         <div className="lg:col-span-7 bg-white border border-line rounded-2xl p-8 flex gap-5">
           <GraduationCap className="w-10 h-10 text-brand-dark shrink-0" />
           <p className="text-muted text-base md:text-lg leading-relaxed">
-            Pingu is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials, home electricals, paints and more as easy as ordering groceries. We work directly with authorised dealers so homeowners, repair agencies, contractors and builders get genuine brands at fair prices — delivered to you within just a day.
+            Pingu is a startup founded by IIT Kharagpur alumni with one goal: make buying construction materials, home electricals, paints and more as easy as ordering groceries. We work directly with authorised dealers so homeowners, repair agencies, contractors and builders get genuine brands at fair prices — delivered to you within just 3 days.
           </p>
         </div>
       </section>

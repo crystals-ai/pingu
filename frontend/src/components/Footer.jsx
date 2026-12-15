@@ -5,7 +5,7 @@ export const Footer = () => (
     <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 flex flex-col md:flex-row justify-between gap-6 text-sm">
       <div>
         <p className="font-display font-extrabold text-white text-xl">PINGU</p>
-        <p className="mt-2 max-w-sm">Construction materials delivered to you within a day. Genuine brands, fair prices.</p>
+        <p className="mt-2 max-w-sm">Construction materials delivered to you within 3 days. Genuine brands, fair prices.</p>
       </div>
       <div className="flex gap-8">
         <a href="/#categories" className="hover:text-white">Categories</a>

@@ -628,7 +628,7 @@ async def seed():
                     price=price,
                     discount_price=disc,
                     images=[img],
-                    description=f"Genuine {brand} {n.lower()}, delivered to you within a day.",
+                    description=f"Genuine {brand} {n.lower()}, delivered to you within 3 days.",
                     attributes=[Attribute(name=a, options=o) for a, o in attrs],
                     featured=feat,
                 )
